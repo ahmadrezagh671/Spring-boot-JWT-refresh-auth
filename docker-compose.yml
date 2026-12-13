@@ -1,0 +1,32 @@
+# Runs the whole stack (app + MongoDB):  docker compose up --build
+services:
+  app:
+    build: .
+    container_name: jwt-test-app
+    ports:
+      - "8080:8080"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (see .env.example)}
+      MONGODB_URI: mongodb://mongo:27017/JwtTestProject
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    container_name: jwt-test-mongo
+    # Exposed on localhost only, handy for tools like Compass and for running tests
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
